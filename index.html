@@ -1,0 +1,863 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b10">
+
+<title>BIGOS — Gaming made simple.</title>
+<meta name="description" content="BIGOS is a gaming-focused Linux interface. Your games, controllers and emulators in one place.">
+
+<style>
+:root {
+    --bg: #080b10;
+    --panel: #111923;
+    --panel2: #172330;
+    --green: #a6ff00;
+    --blue: #00d9ff;
+    --orange: #ff941f;
+    --white: #f3f6fa;
+    --muted: #9ba8b8;
+    --border: #293744;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    overflow-x: hidden;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 10% 15%, #a6ff0012, transparent 35%),
+        radial-gradient(circle at 90% 50%, #00d9ff10, transparent 35%);
+}
+
+a { color: inherit; }
+
+.container {
+    max-width: 1180px;
+    margin: auto;
+    padding: 0 25px;
+}
+
+header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #080b10ed;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(15px);
+}
+
+nav {
+    max-width: 1180px;
+    margin: auto;
+    padding: 15px 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    font-size: 29px;
+    font-weight: 900;
+    letter-spacing: 3px;
+}
+
+.brand-symbol {
+    font-size: 34px;
+    filter: drop-shadow(0 0 10px #ff941f70);
+}
+
+.brand-name { color: var(--green); }
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 14px;
+    transition: .2s;
+}
+
+.nav-links a:hover { color: var(--green); }
+
+.language {
+    background: transparent;
+    border: 1px solid var(--green);
+    border-radius: 6px;
+    padding: 9px 13px;
+    color: var(--green);
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.menu-button {
+    display: none;
+    background: transparent;
+    color: white;
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.hero {
+    min-height: 650px;
+    display: grid;
+    grid-template-columns: 1.15fr .85fr;
+    align-items: center;
+    gap: 45px;
+    padding-top: 85px;
+    padding-bottom: 85px;
+}
+
+.eyebrow {
+    color: var(--green);
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    margin-bottom: 23px;
+}
+
+.hero h1 {
+    font-size: clamp(45px, 7vw, 82px);
+    line-height: .98;
+    letter-spacing: -3px;
+    margin-bottom: 22px;
+}
+
+.green { color: var(--green); }
+
+.hero h2 {
+    color: var(--green);
+    font-size: 25px;
+    margin-bottom: 20px;
+}
+
+.hero p {
+    color: var(--muted);
+    line-height: 1.8;
+    font-size: 17px;
+    max-width: 580px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin-top: 32px;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 22px;
+    border-radius: 7px;
+    font-weight: bold;
+    font-size: 13px;
+    letter-spacing: .5px;
+    text-decoration: none;
+    transition: .2s;
+    cursor: pointer;
+}
+
+.button-primary {
+    background: var(--green);
+    color: #080b10;
+    box-shadow: 0 0 22px #a6ff0030;
+}
+
+.button-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 30px #a6ff0080;
+}
+
+.button-outline {
+    border: 1px solid var(--blue);
+    color: var(--blue);
+}
+
+.button-outline:hover { background: #00d9ff12; }
+
+.hero-art {
+    border: 1px solid #a6ff0050;
+    background: linear-gradient(145deg, #18251c, #111923 70%);
+    border-radius: 25px;
+    padding: 35px 20px;
+    min-height: 330px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 65px #a6ff0017;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-art::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border: 1px solid #a6ff0020;
+    border-radius: 17px;
+    pointer-events: none;
+}
+
+.hero-bowl {
+    font-size: 110px;
+    filter: drop-shadow(0 0 22px #ff941f80);
+    margin-bottom: 10px;
+}
+
+.hero-art strong {
+    color: var(--green);
+    font-size: 45px;
+    letter-spacing: 8px;
+}
+
+.hero-art small {
+    color: var(--muted);
+    margin-top: 12px;
+    letter-spacing: 3px;
+}
+
+section { padding: 85px 0; }
+
+.section-label {
+    color: var(--green);
+    letter-spacing: 3px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.section-title {
+    font-size: clamp(30px, 4vw, 43px);
+    margin-bottom: 17px;
+}
+
+.section-description {
+    max-width: 700px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 35px;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 17px;
+}
+
+.card {
+    padding: 25px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition: .25s;
+}
+
+.card:hover {
+    border-color: var(--green);
+    transform: translateY(-5px);
+    box-shadow: 0 0 25px #a6ff0014;
+}
+
+.card-icon {
+    font-size: 33px;
+    margin-bottom: 20px;
+}
+
+.card h3 { margin-bottom: 12px; }
+
+.card p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.dark-section {
+    background: #101721;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.platforms {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.platform {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+}
+
+.platform h3 {
+    color: var(--green);
+    margin-bottom: 8px;
+}
+
+.platform p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.status {
+    display: inline-block;
+    color: var(--blue);
+    font-size: 10px;
+    letter-spacing: 1px;
+    margin-top: 12px;
+    border: 1px solid #00d9ff55;
+    padding: 5px 8px;
+    border-radius: 4px;
+}
+
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 17px;
+}
+
+.team-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 25px;
+    border-radius: 12px;
+}
+
+.avatar {
+    width: 58px;
+    height: 58px;
+    border-radius: 15px;
+    background: #a6ff0018;
+    border: 1px solid #a6ff0050;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    margin-bottom: 20px;
+}
+
+.team-card h3 { margin-bottom: 7px; }
+
+.team-card p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.join-card {
+    border: 1px dashed #a6ff0060;
+    background: #a6ff0008;
+}
+
+.roadmap {
+    border-left: 2px solid var(--green);
+    margin-left: 8px;
+    padding-left: 25px;
+}
+
+.roadmap-item {
+    position: relative;
+    padding-bottom: 28px;
+}
+
+.roadmap-item::before {
+    content: "";
+    position: absolute;
+    left: -32px;
+    top: 4px;
+    width: 11px;
+    height: 11px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--green);
+}
+
+.roadmap-item h3 { margin-bottom: 7px; }
+
+.roadmap-item p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.download-panel {
+    padding: 60px 25px;
+    text-align: center;
+    border: 1px solid #a6ff0050;
+    background: linear-gradient(135deg, #15231a, #111923);
+    border-radius: 18px;
+}
+
+.download-panel p {
+    color: var(--muted);
+    line-height: 1.8;
+    margin: 15px auto 25px;
+    max-width: 600px;
+}
+
+.faq-list {
+    display: grid;
+    gap: 12px;
+}
+
+details {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 18px;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: bold;
+}
+
+details p {
+    color: var(--muted);
+    line-height: 1.7;
+    font-size: 14px;
+    padding-top: 14px;
+}
+
+footer {
+    border-top: 1px solid var(--border);
+    padding: 35px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 2;
+}
+
+footer strong { color: var(--green); }
+
+@media(max-width: 900px) {
+    .hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .hero p { margin: auto; }
+    .actions { justify-content: center; }
+    .hero-art { max-width: 470px; width: 100%; margin: auto; }
+    .feature-grid { grid-template-columns: repeat(2, 1fr); }
+    .nav-links { gap: 13px; }
+}
+
+@media(max-width: 650px) {
+    nav { flex-wrap: wrap; }
+    .menu-button { display: block; }
+
+    .nav-links {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        padding-top: 20px;
+    }
+
+    .nav-links.open { display: flex; }
+    .nav-links a { padding: 8px 0; }
+    .feature-grid, .platforms, .team-grid { grid-template-columns: 1fr; }
+    .hero { padding-top: 65px; padding-bottom: 55px; }
+    section { padding: 65px 0; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<nav>
+    <a class="brand" href="#home" aria-label="BIGOS home">
+        <span class="brand-symbol">🍲</span>
+        <span class="brand-name">IGOS</span>
+    </a>
+
+    <button class="menu-button" id="menuButton" type="button">☰</button>
+
+    <div class="nav-links" id="navigation">
+        <a href="#features" data-pl="Funkcje" data-en="Features">Funkcje</a>
+        <a href="#compatibility" data-pl="Kompatybilność" data-en="Compatibility">Kompatybilność</a>
+        <a href="#team" data-pl="Zespół" data-en="Team">Zespół</a>
+        <a href="#roadmap" data-pl="Rozwój" data-en="Roadmap">Rozwój</a>
+        <a href="#download" data-pl="Pobieranie" data-en="Download">Pobieranie</a>
+        <button class="language" id="languageButton" type="button">EN</button>
+    </div>
+</nav>
+</header>
+
+<main>
+
+<div class="container hero" id="home">
+    <div>
+        <div class="eyebrow"
+             data-pl="NOWA JAKOŚĆ GRANIA NA LINUKSIE"
+             data-en="A NEW WAY TO PLAY ON LINUX">
+            NOWA JAKOŚĆ GRANIA NA LINUKSIE
+        </div>
+
+        <h1>YOUR GAMES.<br><span class="green">YOUR WORLD.</span></h1>
+
+        <h2>BIGOS — Gaming made simple.</h2>
+
+        <p data-pl="Jedno miejsce dla Twoich gier, emulatorów i kontrolerów. BIGOS to projekt nowoczesnego interfejsu gamingowego tworzonego z myślą o Linuksie."
+           data-en="One place for your games, emulators and controllers. BIGOS is a modern gaming interface project designed for Linux.">
+           Jedno miejsce dla Twoich gier, emulatorów i kontrolerów. BIGOS to projekt nowoczesnego interfejsu gamingowego tworzonego z myślą o Linuksie.
+        </p>
+
+        <div class="actions">
+            <a class="button button-primary" href="#download"
+               data-pl="POZNAJ BIGOS"
+               data-en="DISCOVER BIGOS">POZNAJ BIGOS</a>
+
+            <a class="button button-outline" href="#features"
+               data-pl="ZOBACZ FUNKCJE"
+               data-en="EXPLORE FEATURES">ZOBACZ FUNKCJE</a>
+        </div>
+    </div>
+
+    <div class="hero-art" aria-label="BIGOS logo concept">
+        <div class="hero-bowl">🍲</div>
+        <strong>BIGOS</strong>
+        <small>GAMING MADE SIMPLE</small>
+    </div>
+</div>
+
+<section id="features">
+<div class="container">
+    <div class="section-label">01 / FEATURES</div>
+    <h2 class="section-title" data-pl="WSZYSTKO W JEDNYM MIEJSCU"
+        data-en="EVERYTHING IN ONE PLACE">WSZYSTKO W JEDNYM MIEJSCU</h2>
+
+    <p class="section-description"
+       data-pl="Poznaj główne założenia BIGOS – interfejsu, który ma połączyć świat gier komputerowych i konsolowych."
+       data-en="Discover the main ideas behind BIGOS – an interface designed to bring PC and console gaming together.">
+       Poznaj główne założenia BIGOS – interfejsu, który ma połączyć świat gier komputerowych i konsolowych.
+    </p>
+
+    <div class="feature-grid">
+        <article class="card">
+            <div class="card-icon">🎮</div>
+            <h3>Game Library</h3>
+            <p data-pl="Jedna biblioteka gier z różnych platform, z automatycznym wykrywaniem zainstalowanych tytułów."
+               data-en="One library for games from different platforms, with automatic detection of installed titles.">
+               Jedna biblioteka gier z różnych platform, z automatycznym wykrywaniem zainstalowanych tytułów.
+            </p>
+        </article>
+
+        <article class="card">
+            <div class="card-icon">🕹️</div>
+            <h3>Controller Hub</h3>
+            <p data-pl="Konfiguracja kontrolerów, mapowanie przycisków, wibracje i profile."
+               data-en="Controller configuration, button mapping, vibration and profiles.">
+               Konfiguracja kontrolerów, mapowanie przycisków, wibracje i profile.
+            </p>
+        </article>
+
+        <article class="card">
+            <div class="card-icon">👾</div>
+            <h3>Emulator Center</h3>
+            <p data-pl="Planowana integracja z PPSSPP, PCSX2 oraz Dolphin."
+               data-en="Planned integration with PPSSPP, PCSX2 and Dolphin.">
+               Planowana integracja z PPSSPP, PCSX2 oraz Dolphin.
+            </p>
+        </article>
+
+        <article class="card">
+            <div class="card-icon">🎨</div>
+            <h3>Custom Themes</h3>
+            <p data-pl="Personalizacja wyglądu, tła, kolorów i układu interfejsu."
+               data-en="Customize the appearance, backgrounds, colors and interface layout.">
+               Personalizacja wyglądu, tła, kolorów i układu interfejsu.
+            </p>
+        </article>
+    </div>
+</div>
+</section>
+
+<section class="dark-section" id="compatibility">
+<div class="container">
+    <div class="section-label">02 / COMPATIBILITY</div>
+    <h2 class="section-title" data-pl="STWORZONY DLA TWOJEGO ŚWIATA GIER"
+        data-en="MADE FOR YOUR GAMING WORLD">
+        STWORZONY DLA TWOJEGO ŚWIATA GIER
+    </h2>
+
+    <p class="section-description"
+       data-pl="Docelowo BIGOS ma współpracować z popularnymi launcherami i emulatorami. Integracje będą wdrażane stopniowo."
+       data-en="BIGOS aims to work with popular launchers and emulators. Integrations will be introduced gradually.">
+       Docelowo BIGOS ma współpracować z popularnymi launcherami i emulatorami. Integracje będą wdrażane stopniowo.
+    </p>
+
+    <div class="platforms">
+        <article class="platform">
+            <h3>Steam</h3>
+            <p data-pl="Integracja biblioteki i uruchamiania gier."
+               data-en="Game library and launch integration.">Integracja biblioteki i uruchamiania gier.</p>
+            <span class="status">PLANNED</span>
+        </article>
+
+        <article class="platform">
+            <h3>Heroic Games Launcher</h3>
+            <p data-pl="Obsługa biblioteki gier z platform Epic i GOG."
+               data-en="Support for Epic and GOG game libraries.">Obsługa biblioteki gier z platform Epic i GOG.</p>
+            <span class="status">PLANNED</span>
+        </article>
+
+        <article class="platform">
+            <h3>Lutris</h3>
+            <p data-pl="Integracja z launcherem Lutris."
+               data-en="Integration with the Lutris launcher.">Integracja z launcherem Lutris.</p>
+            <span class="status">PLANNED</span>
+        </article>
+
+        <article class="platform">
+            <h3>PPSSPP</h3>
+            <p data-pl="Emulacja gier na PSP."
+               data-en="PSP game emulation.">Emulacja gier na PSP.</p>
+            <span class="status">FLATPAK PLANNED</span>
+        </article>
+
+        <article class="platform">
+            <h3>PCSX2</h3>
+            <p data-pl="Emulacja gier na PlayStation 2."
+               data-en="PlayStation 2 game emulation.">Emulacja gier na PlayStation 2.</p>
+            <span class="status">FLATPAK PLANNED</span>
+        </article>
+
+        <article class="platform">
+            <h3>Dolphin</h3>
+            <p data-pl="Emulacja GameCube i Nintendo Wii."
+               data-en="GameCube and Nintendo Wii emulation.">Emulacja GameCube i Nintendo Wii.</p>
+            <span class="status">FLATPAK PLANNED</span>
+        </article>
+    </div>
+</div>
+</section>
+
+<section id="team">
+<div class="container">
+    <div class="section-label">03 / THE PEOPLE</div>
+    <h2 class="section-title" data-pl="POZNAJ ZESPÓŁ BIGOS"
+        data-en="MEET THE BIGOS TEAM">POZNAJ ZESPÓŁ BIGOS</h2>
+
+    <p class="section-description"
+       data-pl="BIGOS rozwija się dzięki pracy i pomysłom ludzi, którzy chcą stworzyć lepsze miejsce do grania na Linuksie."
+       data-en="BIGOS is growing through the work and ideas of people who want to create a better gaming experience on Linux.">
+       BIGOS rozwija się dzięki pracy i pomysłom ludzi, którzy chcą stworzyć lepsze miejsce do grania na Linuksie.
+    </p>
+
+    <div class="team-grid">
+        <article class="team-card">
+            <div class="avatar">👨‍💻</div>
+            <h3>BIGOS Project</h3>
+            <p data-pl="Główny projekt i rozwój aplikacji."
+               data-en="Main project and application development.">
+               Główny projekt i rozwój aplikacji.
+            </p>
+        </article>
+
+        <article class="team-card">
+            <div class="avatar">🎨</div>
+            <h3 data-pl="Projekt graficzny" data-en="Design">Projekt graficzny</h3>
+            <p data-pl="Interfejs, identyfikacja wizualna i motywy."
+               data-en="Interface, visual identity and themes.">
+               Interfejs, identyfikacja wizualna i motywy.
+            </p>
+        </article>
+
+        <article class="team-card join-card">
+            <div class="avatar">＋</div>
+            <h3 data-pl="Dołącz do zespołu" data-en="Join the team">Dołącz do zespołu</h3>
+            <p data-pl="Szukamy osób chętnych do współtworzenia projektu. Szczegóły rekrutacji pojawią się wkrótce."
+               data-en="We welcome people interested in contributing. More information will be available soon.">
+               Szukamy osób chętnych do współtworzenia projektu. Szczegóły rekrutacji pojawią się wkrótce.
+            </p>
+        </article>
+    </div>
+</div>
+</section>
+
+<section class="dark-section" id="roadmap">
+<div class="container">
+    <div class="section-label">04 / ROADMAP</div>
+    <h2 class="section-title" data-pl="DROGA ROZWOJU BIGOS"
+        data-en="THE BIGOS ROADMAP">DROGA ROZWOJU BIGOS</h2>
+
+    <p class="section-description"
+       data-pl="Projekt będzie rozwijany etapami. Oto główne kierunki prac."
+       data-en="The project will be developed in stages. Here are the main development goals.">
+       Projekt będzie rozwijany etapami. Oto główne kierunki prac.
+    </p>
+
+    <div class="roadmap">
+        <div class="roadmap-item">
+            <h3>BIGOS 0.1</h3>
+            <p data-pl="Pierwszy prototyp interfejsu."
+               data-en="First interface prototype.">Pierwszy prototyp interfejsu.</p>
+        </div>
+
+        <div class="roadmap-item">
+            <h3>BIGOS 0.2</h3>
+            <p data-pl="Biblioteka gier, ustawienia kontrolerów i integracje emulatorów."
+               data-en="Game library, controller settings and emulator integrations.">
+               Biblioteka gier, ustawienia kontrolerów i integracje emulatorów.
+            </p>
+        </div>
+
+        <div class="roadmap-item">
+            <h3>BIGOS 0.3+</h3>
+            <p data-pl="Motywy, rozszerzenia, aktualizacje i dalsze usprawnienia."
+               data-en="Themes, extensions, updates and further improvements.">
+               Motywy, rozszerzenia, aktualizacje i dalsze usprawnienia.
+            </p>
+        </div>
+    </div>
+</div>
+</section>
+
+<section id="download">
+<div class="container">
+    <div class="download-panel">
+        <div class="section-label">05 / DOWNLOAD</div>
+        <h2 class="section-title">READY TO <span class="green">PLAY?</span></h2>
+
+        <p data-pl="BIGOS jest w fazie rozwoju. Publiczne wydanie będzie dostępne po przygotowaniu stabilnej wersji."
+           data-en="BIGOS is under development. A public release will be available once a stable version is ready.">
+           BIGOS jest w fazie rozwoju. Publiczne wydanie będzie dostępne po przygotowaniu stabilnej wersji.
+        </p>
+
+        <span class="button button-primary"
+              data-pl="WKRÓTCE"
+              data-en="COMING SOON">WKRÓTCE</span>
+    </div>
+</div>
+</section>
+
+<section id="faq">
+<div class="container">
+    <div class="section-label">06 / FAQ</div>
+    <h2 class="section-title">FAQ</h2>
+
+    <div class="faq-list">
+        <details>
+            <summary data-pl="Czy BIGOS będzie darmowy?"
+                     data-en="Will BIGOS be free?">Czy BIGOS będzie darmowy?</summary>
+            <p data-pl="Tak. Projekt ma być darmowy, a wsparcie finansowe będzie dobrowolne."
+               data-en="Yes. The project is intended to be free, with optional donations.">
+               Tak. Projekt ma być darmowy, a wsparcie finansowe będzie dobrowolne.
+            </p>
+        </details>
+
+        <details>
+            <summary data-pl="Na jakim systemie będzie działał BIGOS?"
+                     data-en="Which operating system will BIGOS support?">
+                Na jakim systemie będzie działał BIGOS?
+            </summary>
+            <p data-pl="BIGOS jest tworzony z myślą o Linuksie. Szczegółowa lista wspieranych dystrybucji zostanie opublikowana później."
+               data-en="BIGOS is being developed for Linux. A detailed list of supported distributions will be published later.">
+               BIGOS jest tworzony z myślą o Linuksie. Szczegółowa lista wspieranych dystrybucji zostanie opublikowana później.
+            </p>
+        </details>
+
+        <details>
+            <summary data-pl="Czy mogę pomóc w rozwoju?"
+                     data-en="Can I help develop the project?">
+                Czy mogę pomóc w rozwoju?
+            </summary>
+            <p data-pl="Tak! W przyszłości udostępnimy publiczne repozytorium i zasady współpracy."
+               data-en="Yes! We plan to publish a public repository and contribution guidelines.">
+               Tak! W przyszłości udostępnimy publiczne repozytorium i zasady współpracy.
+            </p>
+        </details>
+    </div>
+</div>
+</section>
+
+</main>
+
+<footer>
+    <p><strong>BIGOS</strong> — Gaming made simple.</p>
+    <p data-pl="Projekt rozwijany z pasją dla graczy Linuksa."
+       data-en="Made with passion for Linux gamers.">
+       Projekt rozwijany z pasją dla graczy Linuksa.
+    </p>
+    <p>© <span id="year"></span> BIGOS Project</p>
+</footer>
+
+<script>
+(function () {
+    const languageButton = document.getElementById("languageButton");
+    const menuButton = document.getElementById("menuButton");
+    const navigation = document.getElementById("navigation");
+
+    let language = "pl";
+
+    function setLanguage(nextLanguage) {
+        language = nextLanguage;
+
+        document.documentElement.lang = language;
+
+        document.querySelectorAll("[data-pl][data-en]").forEach(function (element) {
+            element.textContent = element.getAttribute("data-" + language);
+        });
+
+        languageButton.textContent = language === "pl" ? "EN" : "PL";
+        localStorage.setItem("bigos-language", language);
+    }
+
+    languageButton.addEventListener("click", function () {
+        setLanguage(language === "pl" ? "en" : "pl");
+    });
+
+    menuButton.addEventListener("click", function () {
+        navigation.classList.toggle("open");
+    });
+
+    navigation.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () {
+            navigation.classList.remove("open");
+        });
+    });
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    const savedLanguage = localStorage.getItem("bigos-language");
+    setLanguage(savedLanguage === "en" ? "en" : "pl");
+})();
+</script>
+
+</body>
+</html>
