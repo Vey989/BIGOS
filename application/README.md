@@ -1,14 +1,66 @@
-# BIGOS Application
 
-This directory is reserved for the BIGOS Linux desktop/gaming application.
+# 🍲 BIGOS 0.2
 
-## Planned structure
+**Gaming made simple.**
 
-- `main.py` — Python application entry point
-- `qml/` — Qt Quick interface
-- `requirements.txt` — Python dependencies
-- `README.md` — setup and development instructions
+BIGOS is a gaming console-style interface for Linux Mint 22.3.
 
-The application is developed for Linux. The website lives separately in `/website`.
+## Features
 
-> The application source has not yet been copied into this directory. This placeholder keeps the website and application clearly separated until the application files are added and tested.
+- PlayStation-inspired theme
+- Xbox-inspired theme
+- Nintendo Switch-inspired theme
+- Cyberpunk theme
+- Theme selection and saving
+- Fullscreen mode
+- Keyboard navigation
+
+## Requirements
+
+- Linux Mint 22.3
+- Python 3
+- PySide6
+
+## Installation
+
+Open a terminal in the application directory.
+
+Create a virtual environment:
+
+```bash
+python3 -m venv .venv
+```
+
+Activate it:
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Run BIGOS:
+
+```bash
+python main.py
+```
+
+## Keyboard shortcuts
+
+- F11 – Toggle fullscreen
+- Escape – Return to the home screen
+
+## Project status
+
+BIGOS 0.2 is under development.
+
+Game detection, controller support and launcher integration are planned.
+
+## License
+
+Free community project.
+
