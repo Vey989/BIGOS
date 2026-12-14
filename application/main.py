@@ -85,8 +85,16 @@ class BigosWindow(QMainWindow):
         self.setWindowTitle("BIGOS — Gaming made simple"); self.resize(1240,780); self.setMinimumSize(980,650)
         self.player=QMediaPlayer(self); self.audio=QAudioOutput(self); self.player.setAudioOutput(self.audio)
         self.audio.setVolume(int(self.settings.get("music_volume",30))/100)
+        self.mixer=None
+        try:
+            import pygame
+            if not pygame.mixer.get_init(): pygame.mixer.init(frequency=24000,size=-16,channels=2,buffer=512)
+            self.mixer=pygame.mixer
+        except Exception as exc:
+            self.music_backend_error=str(exc)
         self.music_path=self.settings.get("music_path",""); self.music_on=bool(self.settings.get("music_enabled",True))
         self.player.mediaStatusChanged.connect(self.loop_music)
+        self.player.errorOccurred.connect(self.music_error)
         self.network=QNetworkAccessManager(self)
         root=AnimatedBackdrop(); self.setCentralWidget(root); outer=QVBoxLayout(root); outer.setContentsMargins(25,20,25,20)
         head=QHBoxLayout(); self.brand=QLabel("BIGOS"); self.brand.setObjectName("brand"); head.addWidget(self.brand); head.addStretch()
@@ -276,17 +284,44 @@ class BigosWindow(QMainWindow):
         if self.music_check.isChecked():self.start_music()
     def start_music(self):
         path=Path(self.music_path) if self.music_path and Path(self.music_path).is_file() else make_ambient()
-        self.player.setSource(QUrl.fromLocalFile(str(path))); self.player.setLoops(QMediaPlayer.Loops.Infinite); self.player.play()
-        self.music_on=True; self.settings["music_enabled"]=True; save(self.settings)
+        try:
+            if self.mixer:
+                self.player.stop()
+                self.mixer.music.load(str(path))
+                self.mixer.music.set_volume(int(self.settings.get("music_volume",30))/100)
+                self.mixer.music.play(-1)
+            else:
+                self.player.setSource(QUrl.fromLocalFile(str(path)))
+                self.player.setLoops(QMediaPlayer.Loops.Infinite)
+                self.player.play()
+            self.music_on=True; self.settings["music_enabled"]=True; save(self.settings)
+            if hasattr(self,"settings_status"): self.settings_status.setText("Muzyka menu: odtwarzanie — "+path.name)
+        except Exception as exc:
+            self.music_on=False
+            message="Nie udało się uruchomić muzyki: "+str(exc)
+            if hasattr(self,"settings_status"): self.settings_status.setText(message)
+            else: self.music_backend_error=message
     def stop_music(self):
-        self.player.stop(); self.music_on=False; self.settings["music_enabled"]=False
+        self.player.stop()
+        if self.mixer:
+            try:self.mixer.music.stop()
+            except Exception:pass
+        self.music_on=False; self.settings["music_enabled"]=False
         if hasattr(self,"music_check"):self.music_check.blockSignals(True); self.music_check.setChecked(False); self.music_check.blockSignals(False)
         save(self.settings)
     def toggle_music(self,on):self.start_music() if on else self.stop_music()
     def loop_music(self,status):
-        if status==QMediaPlayer.MediaStatus.EndOfMedia and self.music_on:self.player.setPosition(0); self.player.play()
+        if status==QMediaPlayer.MediaStatus.EndOfMedia and self.music_on and not self.mixer:
+            self.player.setPosition(0); self.player.play()
+    def music_error(self,error,*args):
+        if error!=QMediaPlayer.Error.NoError and hasattr(self,"settings_status"):
+            self.settings_status.setText("Błąd odtwarzacza audio: "+self.player.errorString())
     def set_volume(self,value):
-        self.audio.setVolume(value/100); self.volume_text.setText(str(value)+"%"); self.settings["music_volume"]=value; save(self.settings)
+        self.audio.setVolume(value/100)
+        if self.mixer:
+            try:self.mixer.music.set_volume(value/100)
+            except Exception:pass
+        self.volume_text.setText(str(value)+"%"); self.settings["music_volume"]=value; save(self.settings)
     def home(self):self.pages.setCurrentIndex(0); self.home_btn.setFocus()
     def library(self):self.pages.setCurrentIndex(1); self.game_list.setFocus()
     def settings_page(self):self.pages.setCurrentIndex(2); self.settings_theme.setFocus()
