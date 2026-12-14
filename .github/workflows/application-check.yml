@@ -19,9 +19,9 @@ jobs:
       - name: Package
         run: |
           cd application
-          zip -r ../BIGOS-0.3-preview.zip . -x ".venv/*" "__pycache__/*" "*.pyc"
+          zip -r ../BIGOS-0.4-preview.zip . -x ".venv/*" "__pycache__/*" "*.pyc"
       - uses: actions/upload-artifact@v4
         with:
-          name: BIGOS-0.3-preview
-          path: BIGOS-0.3-preview.zip
+          name: BIGOS-0.4-preview
+          path: BIGOS-0.4-preview.zip
           retention-days: 30
