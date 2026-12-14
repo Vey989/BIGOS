@@ -17,7 +17,7 @@ fi
 
 if command -v apt-get >/dev/null 2>&1; then
   echo "Sprawdzam biblioteki systemowe Qt..."
-  sudo apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libegl1
+  sudo apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libegl1 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1
 fi
 
 echo "Tworzę środowisko BIGOS..."
