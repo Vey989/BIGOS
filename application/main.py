@@ -142,7 +142,7 @@ class BigosWindow(QMainWindow):
         row=QHBoxLayout(); row.addWidget(QLabel("Motyw konsoli")); self.settings_theme=QComboBox(); self.settings_theme.addItems(THEMES); self.settings_theme.setCurrentText(self.theme); self.settings_theme.currentTextChanged.connect(self.theme_box.setCurrentText); row.addWidget(self.settings_theme); l.addLayout(row)
         l.addWidget(QLabel("MUZYKA MENU")); self.music_check=QCheckBox("Włącz oryginalną muzykę menu BIGOS"); self.music_check.setChecked(self.music_on); self.music_check.toggled.connect(self.toggle_music); l.addWidget(self.music_check)
         mr=QHBoxLayout(); self.music_label=QLabel(Path(self.music_path).name if self.music_path else "Oryginalna muzyka BIGOS"); self.music_label.setObjectName("muted"); mr.addWidget(self.music_label,1); mr.addWidget(self.button("WYBIERZ MUZYKĘ",self.choose_music)); mr.addWidget(self.button("DOMYŚLNA MUZYKA",self.default_music)); mr.addWidget(self.button("STOP",self.stop_music)); l.addLayout(mr)
-        vr=QHBoxLayout(); vr.addWidget(QLabel("Głośność")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(int(self.settings.get("music_volume",30))); self.volume.valueChanged.connect(self.set_volume); vr.addWidget(self.volume,1); self.volume_text=QLabel(str(self.volume.value())+"%"); vr.addWidget(self.volume_text); l.addLayout(vr)
+        vr=QHBoxLayout(); vr.addWidget(QLabel("Głośność")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(int(self.settings.get("music_volume",55))); self.volume.valueChanged.connect(self.set_volume); vr.addWidget(self.volume,1); self.volume_text=QLabel(str(self.volume.value())+"%"); vr.addWidget(self.volume_text); l.addLayout(vr)
         l.addWidget(QLabel("BIBLIOTEKA I KONTROLERY")); l.addWidget(self.button("SKANUJ STEAM + PCSX2 + PPSSPP + DOLPHIN + XEMU",self.scan)); l.addWidget(self.button("WYKRYJ / ODŚWIEŻ KONTROLERY",self.scan_pads))
         l.addWidget(QLabel("AKTUALIZACJE")); l.addWidget(self.button("SPRAWDŹ I ZAINSTALUJ AKTUALIZACJĘ",self.check_updates)); self.update_status=QLabel("Aktualizacje pobierane są z GitHuba. Twoje ustawienia i biblioteka gier pozostają na miejscu."); self.update_status.setObjectName("muted"); self.update_status.setWordWrap(True); l.addWidget(self.update_status)
         rr=QHBoxLayout(); rr.addWidget(self.button("DODAJ FOLDER Z GRAMI",self.add_rom_folder)); rr.addWidget(self.button("USUŃ DODANE FOLDERY",self.clear_rom_folders)); l.addLayout(rr)
@@ -315,7 +315,7 @@ class BigosWindow(QMainWindow):
             if self.mixer:
                 self.player.stop()
                 self.mixer.music.load(str(path))
-                self.mixer.music.set_volume(int(self.settings.get("music_volume",30))/100)
+                self.mixer.music.set_volume(int(self.settings.get("music_volume",55))/100)
                 self.mixer.music.play(-1)
             else:
                 self.player.setSource(QUrl.fromLocalFile(str(path)))
