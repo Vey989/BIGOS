@@ -74,7 +74,12 @@ class AnimatedBackdrop(QWidget):
 
 class BigosWindow(QMainWindow):
     def __init__(self):
-        super().__init__(); self.settings=load(); self.theme=self.settings.get("theme","PlayStation")
+        super().__init__(); self.settings=load()
+        if self.settings.get("music_profile")!="0.6":
+            self.settings.pop("music_path",None)
+            self.settings["music_profile"]="0.6"
+            save(self.settings)
+        self.theme=self.settings.get("theme","PlayStation")
         if self.theme not in THEMES:self.theme="PlayStation"
         self.rom_roots=list(self.settings.get('rom_roots',[])); self.scanner=GameScanner(self.rom_roots); self.controller=ControllerManager(); self.games=[]; self.pad_last_move=0.0; self.pad_axis_state={}
         self.setWindowTitle("BIGOS — Gaming made simple"); self.resize(1240,780); self.setMinimumSize(980,650)
