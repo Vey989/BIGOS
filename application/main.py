@@ -24,22 +24,31 @@ def save(x):
     CONFIG.parent.mkdir(parents=True,exist_ok=True); CONFIG.write_text(json.dumps(x,indent=2),encoding="utf-8")
 
 def make_ambient():
-    """Create a short original, gentle synth ambience (not a copied console startup)."""
-    DATA.mkdir(parents=True,exist_ok=True); path=DATA/"bigos-ambient.wav"
+    """Generate an original, soft console-style synth bed; never copies a commercial startup."""
+    DATA.mkdir(parents=True,exist_ok=True); path=DATA/"bigos-ambient-06.wav"
     if path.exists(): return path
-    rate, seconds = 22050, 14
-    notes=[220.00,277.18,329.63,440.00,329.63,277.18]
+    rate, seconds = 24000, 18
+    chords=[(146.83,220.00,293.66,369.99),(130.81,196.00,261.63,329.63),
+            (164.81,246.94,329.63,392.00),(146.83,220.00,293.66,369.99)]
     with wave.open(str(path),"wb") as out:
-        out.setnchannels(1); out.setsampwidth(2); out.setframerate(rate)
+        out.setnchannels(2); out.setsampwidth(2); out.setframerate(rate)
         frames=[]
         for i in range(rate*seconds):
-            t=i/rate; phase=t%4.0
-            freq=notes[int(phase*1.5)%len(notes)]
-            fade=min(1.0,t/1.2,(seconds-t)/1.2)
-            tone=(math.sin(2*math.pi*freq*t)+0.28*math.sin(2*math.pi*freq*2*t))/1.28
-            pulse=0.5+0.5*math.sin(2*math.pi*0.16*t)
-            sample=int(2600*fade*pulse*tone)
-            frames.append(struct.pack("<h",sample))
+            t=i/rate; section=min(3,int(t/4.5)); local=t-section*4.5
+            fade=min(1.0,t/2.0,(seconds-t)/2.0)
+            chord=chords[section]
+            left=right=0.0
+            for n,freq in enumerate(chord):
+                # Gentle, slowly breathing harmonics; no sharp transient or loud percussion.
+                phase=2*math.pi*freq*t
+                env=0.72+0.12*math.sin(2*math.pi*(0.07+n*0.013)*t+n)
+                left+=math.sin(phase+n*0.13)*env/(n+1)
+                right+=math.sin(phase+n*0.19+0.35)*env/(n+1)
+            shimmer_freq=(587.33,659.25,739.99,587.33)[section]
+            shimmer=math.sin(2*math.pi*shimmer_freq*t)*max(0.0,math.sin(math.pi*local/4.5))**2*0.10
+            left=(left*0.16+shimmer)*fade
+            right=(right*0.16+shimmer*0.85)*fade
+            frames.append(struct.pack("<hh",int(max(-1,min(1,left))*5200),int(max(-1,min(1,right))*5200)))
         out.writeframes(b"".join(frames))
     return path
 
@@ -70,7 +79,7 @@ class BigosWindow(QMainWindow):
         self.rom_roots=list(self.settings.get('rom_roots',[])); self.scanner=GameScanner(self.rom_roots); self.controller=ControllerManager(); self.games=[]; self.pad_last_move=0.0; self.pad_axis_state={}
         self.setWindowTitle("BIGOS — Gaming made simple"); self.resize(1240,780); self.setMinimumSize(980,650)
         self.player=QMediaPlayer(self); self.audio=QAudioOutput(self); self.player.setAudioOutput(self.audio)
-        self.audio.setVolume(int(self.settings.get("music_volume",28))/100)
+        self.audio.setVolume(int(self.settings.get("music_volume",22))/100)
         self.music_path=self.settings.get("music_path",""); self.music_on=bool(self.settings.get("music_enabled",True))
         self.player.mediaStatusChanged.connect(self.loop_music)
         self.network=QNetworkAccessManager(self)
@@ -83,7 +92,7 @@ class BigosWindow(QMainWindow):
         for b in (self.home_btn,self.library_btn,self.settings_btn):self.nav.addWidget(b)
         self.pad_label=QLabel("Kontrolery: sprawdzanie"); self.pad_label.setObjectName("muted"); self.pad_label.setWordWrap(True); self.nav.addStretch(); self.nav.addWidget(self.pad_label); body.addLayout(self.nav)
         self.pages=QStackedWidget(); self.pages.addWidget(self.make_home()); self.pages.addWidget(self.make_library()); self.pages.addWidget(self.make_settings()); body.addWidget(self.pages,1); outer.addLayout(body,1)
-        self.footer=QLabel("BIGOS 0.5 • F11 pełny ekran • Esc start • Ctrl+R skan"); self.footer.setObjectName("muted"); outer.addWidget(self.footer)
+        self.footer=QLabel("BIGOS 0.6 • F11 pełny ekran • Esc start • Ctrl+R skan"); self.footer.setObjectName("muted"); outer.addWidget(self.footer)
         self.apply_theme(); self.scan_pads()
         QShortcut(QKeySequence("Escape"),self,activated=self.home); QShortcut(QKeySequence("F11"),self,activated=self.fullscreen); QShortcut(QKeySequence("Ctrl+R"),self,activated=self.scan)
         self.pad_timer=QTimer(self); self.pad_timer.timeout.connect(self.poll_controller); self.pad_timer.start(25)
@@ -113,7 +122,7 @@ class BigosWindow(QMainWindow):
         row=QHBoxLayout(); row.addWidget(QLabel("Motyw konsoli")); self.settings_theme=QComboBox(); self.settings_theme.addItems(THEMES); self.settings_theme.setCurrentText(self.theme); self.settings_theme.currentTextChanged.connect(self.theme_box.setCurrentText); row.addWidget(self.settings_theme); l.addLayout(row)
         l.addWidget(QLabel("MUZYKA MENU")); self.music_check=QCheckBox("Włącz oryginalną muzykę menu BIGOS"); self.music_check.setChecked(self.music_on); self.music_check.toggled.connect(self.toggle_music); l.addWidget(self.music_check)
         mr=QHBoxLayout(); self.music_label=QLabel(Path(self.music_path).name if self.music_path else "Oryginalna muzyka BIGOS"); self.music_label.setObjectName("muted"); mr.addWidget(self.music_label,1); mr.addWidget(self.button("WYBIERZ MUZYKĘ",self.choose_music)); mr.addWidget(self.button("DOMYŚLNA MUZYKA",self.default_music)); mr.addWidget(self.button("STOP",self.stop_music)); l.addLayout(mr)
-        vr=QHBoxLayout(); vr.addWidget(QLabel("Głośność")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(int(self.settings.get("music_volume",28))); self.volume.valueChanged.connect(self.set_volume); vr.addWidget(self.volume,1); self.volume_text=QLabel(str(self.volume.value())+"%"); vr.addWidget(self.volume_text); l.addLayout(vr)
+        vr=QHBoxLayout(); vr.addWidget(QLabel("Głośność")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(int(self.settings.get("music_volume",22))); self.volume.valueChanged.connect(self.set_volume); vr.addWidget(self.volume,1); self.volume_text=QLabel(str(self.volume.value())+"%"); vr.addWidget(self.volume_text); l.addLayout(vr)
         l.addWidget(QLabel("BIBLIOTEKA I KONTROLERY")); l.addWidget(self.button("SKANUJ STEAM + PCSX2 + PPSSPP + DOLPHIN",self.scan)); l.addWidget(self.button("WYKRYJ / ODŚWIEŻ KONTROLERY",self.scan_pads))
         rr=QHBoxLayout(); rr.addWidget(self.button("DODAJ FOLDER Z GRAMI",self.add_rom_folder)); rr.addWidget(self.button("USUŃ DODANE FOLDERY",self.clear_rom_folders)); l.addLayout(rr)
         self.rom_label=QLabel("Foldery ROM: "+(", ".join(self.rom_roots) if self.rom_roots else "automatyczne: Pulpit/roms, ~/roms i inne")); self.rom_label.setObjectName("muted"); self.rom_label.setWordWrap(True); l.addWidget(self.rom_label)
@@ -125,7 +134,7 @@ class BigosWindow(QMainWindow):
     def apply_theme(self):
         t=THEMES[self.theme]; self.setStyleSheet("QMainWindow,QWidget{background:transparent;color:"+t["text"]+";font-family:'DejaVu Sans';font-size:14px} QLabel#brand{color:"+t["accent"]+";font-size:30px;font-weight:900} QLabel#heading{font-size:25px;font-weight:850;padding:8px} QLabel#welcome{font-size:38px;font-weight:900} QLabel#muted{color:"+t["muted"]+"} QLabel#accent{color:"+t["accent"]+";font-weight:900} QFrame#hero{background:"+t["second"]+";border:1px solid "+t["accent"]+";border-radius:20px;padding:20px} QPushButton{background:"+t["panel"]+";color:"+t["text"]+";border:1px solid "+t["accent"]+";border-radius:12px;padding:14px;font-weight:800;text-align:left} QPushButton:hover,QPushButton:focus{background:"+t["accent"]+";color:"+t["bg"]+"} QComboBox,QListWidget{background:"+t["panel"]+";color:"+t["text"]+";border:1px solid "+t["accent"]+";border-radius:8px;padding:8px} QListWidget::item{padding:10px} QListWidget::item:selected{background:"+t["accent"]+";color:"+t["bg"]+"} QLabel#cover{background:"+t["panel"]+";border:1px solid "+t["accent"]+";border-radius:12px;padding:8px} QSlider::groove:horizontal{height:7px;background:"+t["second"]+"} QSlider::handle:horizontal{background:"+t["accent"]+";width:18px;margin:-6px 0;border-radius:9px}")
         labels={"PlayStation":("◉ BIGOS","⌂  HOME","▦  GAMES","⚙  SETTINGS","PLAY • EXPLORE • DISCOVER"),"Xbox":("▣ BIGOS","◉  HOME","▣  MY GAMES","⚙  SETTINGS","XBOX-INSPIRED HUB"),"Switch":("● BIGOS","HOME","GAMES","OPTIONS","READY TO PLAY?"),"Cyberpunk":("🍲 BIGOS","⌂  START","▦  LIBRARY","⚙  CONFIG","NEON GAME HUB")}
-        v=labels[self.theme]; self.brand.setText(v[0]); self.home_btn.setText(v[1]); self.library_btn.setText(v[2]); self.settings_btn.setText(v[3]); self.footer.setText(v[4]+"   |   BIGOS 0.5")
+        v=labels[self.theme]; self.brand.setText(v[0]); self.home_btn.setText(v[1]); self.library_btn.setText(v[2]); self.settings_btn.setText(v[3]); self.footer.setText(v[4]+"   |   BIGOS 0.6")
     def scan(self):
         self.game_list.clear(); self.games=self.scanner.scan(); counts={}
         for g in self.games:
@@ -215,16 +224,27 @@ class BigosWindow(QMainWindow):
                     elif x>0:self._pad_move("right")
                     if y>0:self._pad_move("up")
                     elif y<0:self._pad_move("down")
-                elif event.type==pg.JOYAXISMOTION and event.axis in (0,1):
-                    sign=-1 if event.value < -0.62 else (1 if event.value > 0.62 else 0)
-                    previous=self.pad_axis_state.get(event.axis,0)
-                    if sign and sign!=previous:
-                        self._pad_move(("left" if sign<0 else "right") if event.axis==0 else ("up" if sign<0 else "down"))
-                    self.pad_axis_state[event.axis]=sign
                 elif event.type==pg.JOYBUTTONDOWN:
                     if event.button==0:self._pad_activate()
-                    elif event.button==1:self.home()
+                    elif event.button==1:
+                        if self.pages.currentIndex()==2:self.library()
+                        else:self.home()
+                    elif event.button==4:self.pages.setCurrentIndex(max(0,self.pages.currentIndex()-1))
+                    elif event.button==5:self.pages.setCurrentIndex(min(2,self.pages.currentIndex()+1))
                     elif event.button in (6,7):self.home()
+            # Poll the current axis position, not only change events: holding a stick
+            # now repeats at a controlled rate instead of moving just one item.
+            now=time.monotonic()
+            for pad in self.controller.joysticks:
+                for axis in (0,1):
+                    if axis>=pad.get_numaxes():continue
+                    value=pad.get_axis(axis)
+                    sign=-1 if value < -0.62 else (1 if value > 0.62 else 0)
+                    previous=self.pad_axis_state.get((pad.get_instance_id(),axis),0)
+                    if sign and (sign!=previous or now-self.pad_last_move>0.24):
+                        direction=("left" if sign<0 else "right") if axis==0 else ("up" if sign<0 else "down")
+                        self._pad_move(direction)
+                    self.pad_axis_state[(pad.get_instance_id(),axis)]=sign
         except Exception as exc:self.pad_label.setText("Problem z padem: "+str(exc))
     def add_rom_folder(self):
         path=QFileDialog.getExistingDirectory(self,"Wybierz folder z grami / ROM-ami",str(Path.home()))
