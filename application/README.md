@@ -30,3 +30,12 @@ The installer may ask for your Linux password to install system libraries. It do
 - The controller is read through pygame/SDL. Button layouts can differ between controllers and Linux drivers; test with the actual pad.
 - Heroic/Lutris integration, controller remapping/vibration, ROM cover art and automatic updates are not included yet.
 - BIGOS uses original console-inspired styling and original music, not copied Sony startup audio or interface assets.
+
+
+## BIGOS 0.7 additions
+- Original Xbox ROM detection through Xemu. Put ambiguous `.iso` files in a folder named `Xbox` or `Original Xbox`; `.xiso` and `.cci` images are recognized by extension.
+- Xemu launch uses its DVD image argument (`-dvd_path`).
+- In-app updater: open Settings and choose **SPRAWDŹ I ZAINSTALUJ AKTUALIZACJĘ**. It downloads Python source files from the repository's `main` branch, then asks you to restart BIGOS. It does not replace settings, ROM folders or the virtual environment.
+- Menu audio prefers pygame/SDL_mixer for playback, with Qt Multimedia as fallback. The settings page displays playback errors when the audio backend cannot start.
+
+The updater requires an internet connection and access to GitHub. Updates are installed only after the user presses the update button.
