@@ -1,4 +1,6 @@
-# BIGOS 0.5 preview\n\nThis build is a test preview; please report controller and ROM scan results.
+# BIGOS 0.5 preview
+
+This build is a test preview; please report controller and ROM scan results.
 
 BIGOS is an original Linux game hub prototype for Linux Mint and other desktop Linux systems.
 
