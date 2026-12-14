@@ -130,7 +130,8 @@ class BigosWindow(QMainWindow):
         self.game_list.clear(); self.games=self.scanner.scan(); counts={}
         for g in self.games:
             counts[g["source"]]=counts.get(g["source"],0)+1
-            item=QListWidgetItem(g["name"]+"   •   "+g["source"]); item.setData(Qt.ItemDataRole.UserRole,g); self.game_list.addItem(item)
+            suffix=(" • emulator nie jest zainstalowany" if g["source"]!="Steam" and not g.get("available") else "")
+            item=QListWidgetItem(g["name"]+"   •   "+g["source"]+suffix); item.setData(Qt.ItemDataRole.UserRole,g); self.game_list.addItem(item)
         summary="  |  ".join(k+": "+str(v) for k,v in sorted(counts.items()))
         msg=("Znaleziono "+str(len(self.games))+" pozycji. "+summary) if self.games else "Nie znaleziono gier. Uporządkuj ROM-y w folderach PS2, PSP, GameCube lub Wii."
         self.game_status.setText(msg); self.home_status.setText(msg); self.settings_status.setText(msg)
