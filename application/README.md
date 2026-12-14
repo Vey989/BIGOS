@@ -1,25 +1,26 @@
-# BIGOS 0.4 preview
+# BIGOS 0.5 preview
 
-BIGOS is a Linux game hub prototype for Linux Mint and other desktop Linux systems.
+BIGOS is an original Linux game hub prototype for Linux Mint and other desktop Linux systems.
 
-## Included in 0.4
-- Steam library scan and launch.
-- ROM scanning for PCSX2, PPSSPP and Dolphin.
-- Safer console classification: a plain .iso is ambiguous; Dolphin no longer claims every ISO. Put games in named folders such as ~/roms/PS2, ~/roms/PSP, ~/roms/GameCube or ~/roms/Wii. Known Gran Turismo 3/4 filename patterns are assigned to PCSX2.
-- Controller navigation through pygame-ce/SDL (D-pad or left stick, primary button to activate, Start to return home).
-- Steam library cover art lookup from Steam's public image CDN.
-- Original generated ambient menu sound; custom music remains selectable.
-- Animated theme background effects.
+## Included in 0.5
+- Automatic Steam library discovery, including secondary Steam libraries listed in libraryfolders.vdf.
+- Automatic ROM discovery in common folders, including ~/Pulpit/roms and ~/Desktop/roms.
+- Add your own ROM folders in Settings → Library and controllers. Selected folders are remembered.
+- ROMs are still listed when their emulator is not installed; BIGOS marks the emulator as unavailable instead of silently hiding the games.
+- Console-folder detection for PS2, PSP, GameCube and Wii, plus title-based hints for selected games such as Gran Turismo 3/4.
+- Improved controller focus navigation for Home, Games and Settings, with stick dead-zone and repeat protection. Primary button selects; secondary button returns Home.
+- Steam cover art lookup, animated background effects and original generated ambient music; custom music remains selectable.
 
 ## Install / update
-Use a Python virtual environment and install all dependencies:
+Install dependencies in a Python virtual environment:
 `pip install -r requirements.txt`
 Then run:
 `python main.py`
 
-For controller access, connect the controller before starting BIGOS. If Linux does not expose it to your user, check your desktop's game-controller permissions; do not run the whole application as root.
+Connect the controller before starting BIGOS. If Linux does not expose it to your user, check desktop game-controller permissions; do not run the whole application as root.
 
-## Known limitations
-- ROM artwork lookup, Heroic/Lutris integration, controller remapping/vibration, and automatic updates are not included yet.
-- A plain .iso cannot reliably identify its console without inspecting disc contents or its folder/name. Put ambiguous files in a system-named folder.
-- This is an original console-inspired interface, not an exact reproduction and is not affiliated with Sony, Microsoft or Nintendo.
+## Important limitations
+- Plain .iso files are ambiguous if neither their folder nor filename identifies the console. Put them in a clearly named folder such as PS2, PSP, GameCube or Wii, or add the containing folder in Settings.
+- ROM cover art, Heroic/Lutris integration, controller remapping/vibration, and automatic updates are not implemented yet.
+- BIGOS uses original console-inspired styling, not copied Sony, Microsoft or Nintendo interface assets or startup music.
+- The GitHub workflow checks Python syntax and packages the preview. It does not replace testing on Linux Mint with your actual controller and game files.
