@@ -82,11 +82,11 @@ class GameScanner:
         if tags & config["folders"]:return True
         name=path.stem.casefold().replace("_"," ").replace("-"," ")
         if config is self.EMULATORS["PCSX2"]:
-            return bool(re.search(r"gran.?turismo\s*[34]|\\bgt\s*[34]\\b|scus\s*97|scus\s*974",name)) or any(
+            return bool(re.search(r"gran.?turismo\s*[34]|\bgt\s*[34]\b|scus\s*97|scus\s*974",name)) or any(
                 x in name for x in ("shadow of the colossus","god of war","metal gear solid 2","metal gear solid 3",
                                     "final fantasy x","tekken 5","ratchet and clank"))
         if config is self.EMULATORS["PPSSPP"]:
-            return bool(re.search(r"\\b(psp|ppsspp)\\b",name)) or any(x in name for x in ("patapon","lumines","daxter","locoroco"))
+            return bool(re.search(r"\b(psp|ppsspp)\b",name)) or any(x in name for x in ("patapon","lumines","daxter","locoroco"))
         if config is self.EMULATORS["Dolphin"]:
             return suffix in {".gcm",".gcz",".rvz",".wbfs",".wia"} or any(
                 x in name for x in ("gamecube","wii","super smash bros melee","mario kart double dash"))
