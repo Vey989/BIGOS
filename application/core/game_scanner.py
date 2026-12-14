@@ -12,6 +12,9 @@ class GameScanner:
         "Dolphin": {"commands":["dolphin-emu","dolphin"],"flatpak":"org.DolphinEmu.dolphin-emu",
                     "ext":{".iso",".gcm",".gcz",".rvz",".wbfs",".wia"},
                     "folders":{"wii","gamecube","game cube","gc","dolphin","nintendo wii","nintendo gamecube"}},
+        "Xemu": {"commands":["xemu"],"flatpak":"app.xemu.xemu",
+                 "ext":{".iso",".xiso",".cci"},
+                 "folders":{"xbox","xbox classic","original xbox","xemu"}},
     }
     DEFAULT_ROOTS=("Pulpit/roms","Pulpit/ROMs","Desktop/roms","Desktop/ROMs",
                    "roms","ROMs","Games/ROMs","Gry/ROMs","Pobrane/roms","Pobrane/ROMs")
@@ -93,6 +96,9 @@ class GameScanner:
         if config is self.EMULATORS["Dolphin"]:
             return suffix in {".gcm",".gcz",".rvz",".wbfs",".wia"} or any(
                 x in name for x in ("gamecube","wii","super smash bros melee","mario kart double dash"))
+        if config is self.EMULATORS["Xemu"]:
+            return suffix in {".xiso",".cci"} or any(
+                x in name for x in ("xbox","xemu","halo combat evolved","fable","conker"))
         return False
 
     def scan(self):
