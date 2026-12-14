@@ -10,7 +10,12 @@ class GameLauncher:
             if steam: subprocess.Popen([steam,uri],start_new_session=True)
             else: webbrowser.open(uri)
             return True
-        if source=="Nieprzypisane":\n            raise RuntimeError("BIGOS znalazł ten obraz gry, ale nie wie, czy to PS2, PSP czy Wii/GameCube. Przenieś go do folderu o nazwie PS2, PSP, Wii lub GameCube i zeskanuj ponownie.")\n        command=game.get("emulator_command")
+        if source=="Nieprzypisane":
+            raise RuntimeError(
+                "BIGOS znalazł ten obraz gry, ale nie wie, czy to PS2, PSP czy Wii/GameCube. "
+                "Przenieś go do folderu o nazwie PS2, PSP, Wii lub GameCube i zeskanuj ponownie."
+            )
+        command=game.get("emulator_command")
         rom=game.get("install_path")
         if not command:
             raise RuntimeError("Nie znaleziono emulatora "+(source or "dla tej gry")+". Zainstaluj go i uruchom skanowanie ponownie.")
