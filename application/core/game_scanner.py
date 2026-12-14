@@ -88,7 +88,7 @@ class GameScanner:
                 "metal gear solid 3","final fantasy x","tekken 5","ratchet and clank","jak and daxter"))
             return serial or known
         if config is self.EMULATORS["PPSSPP"]:
-            return bool(re.search(r'\b(psp|ppsspp|u[clp][aesj][a-z0-9]{4,6})\b',name)) or any(
+            return bool(re.search(r'\b(psp|ppsspp|u[a-z]{3}[ _-]?\d{4,6}|npj[a-z]{2}[ _-]?\d{4,6})\b',name)) or any(
                 x in name for x in ("patapon","lumines","daxter","locoroco","god of war chains"))
         if config is self.EMULATORS["Dolphin"]:
             return suffix in {".gcm",".gcz",".rvz",".wbfs",".wia"} or any(
