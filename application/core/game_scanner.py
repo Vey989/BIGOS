@@ -37,7 +37,7 @@ class GameScanner:
         except OSError:
             return None
         def v(k):
-            m = re.search(rf'"{re.escape(k)}"\\s+"([^"]*)"', s, re.I)
+            m = re.search(rf'"{re.escape(k)}"\s+"([^"]*)"', s, re.I)
             return m.group(1).strip() if m else None
         app, name, folder = v("appid"), v("name"), v("installdir")
         return (app, name, folder) if app and name else None
