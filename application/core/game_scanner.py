@@ -30,7 +30,7 @@ class GameScanner:
             vdf=base/"steamapps/libraryfolders.vdf"
             try:
                 raw=vdf.read_text(encoding="utf-8",errors="replace")
-                for value in re.findall(r'"path"\\s+"([^"]+)"',raw):
+                for value in re.findall(r'"path"\s+"([^"]+)"',raw):
                     candidates.append(Path(value).expanduser())
             except OSError:
                 pass
@@ -38,7 +38,7 @@ class GameScanner:
             try:
                 for vdf in parent.glob("*/steamapps/libraryfolders.vdf"):
                     raw=vdf.read_text(encoding="utf-8",errors="replace")
-                    candidates.extend(Path(x).expanduser() for x in re.findall(r'"path"\\s+"([^"]+)"',raw))
+                    candidates.extend(Path(x).expanduser() for x in re.findall(r'"path"\s+"([^"]+)"',raw))
                     candidates.append(vdf.parent.parent)
             except OSError:
                 pass
@@ -52,7 +52,7 @@ class GameScanner:
         try:s=path.read_text(encoding="utf-8",errors="replace")
         except OSError:return None
         def v(k):
-            m=re.search(rf'"{re.escape(k)}"\\s+"([^"]*)"',s,re.I)
+            m=re.search(rf'"{re.escape(k)}"\s+"([^"]*)"',s,re.I)
             return m.group(1).strip() if m else None
         app,name,folder=v("appid"),v("name"),v("installdir")
         return (app,name,folder) if app and name else None
@@ -82,7 +82,7 @@ class GameScanner:
         if tags & config["folders"]:return True
         name=path.stem.casefold().replace("_"," ").replace("-"," ")
         if config is self.EMULATORS["PCSX2"]:
-            return bool(re.search(r"gran.?turismo\\s*[34]|\\bgt\\s*[34]\\b|scus\\s*97|scus\\s*974",name)) or any(
+            return bool(re.search(r"gran.?turismo\s*[34]|\\bgt\s*[34]\\b|scus\s*97|scus\s*974",name)) or any(
                 x in name for x in ("shadow of the colossus","god of war","metal gear solid 2","metal gear solid 3",
                                     "final fantasy x","tekken 5","ratchet and clank"))
         if config is self.EMULATORS["PPSSPP"]:
