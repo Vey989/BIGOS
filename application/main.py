@@ -48,7 +48,7 @@ def make_ambient():
             shimmer=math.sin(2*math.pi*shimmer_freq*t)*max(0.0,math.sin(math.pi*local/4.5))**2*0.10
             left=(left*0.16+shimmer)*fade
             right=(right*0.16+shimmer*0.85)*fade
-            frames.append(struct.pack("<hh",int(max(-1,min(1,left))*5200),int(max(-1,min(1,right))*5200)))
+            frames.append(struct.pack("<hh",int(max(-1,min(1,left))*9000),int(max(-1,min(1,right))*9000)))
         out.writeframes(b"".join(frames))
     return path
 
@@ -79,7 +79,7 @@ class BigosWindow(QMainWindow):
         self.rom_roots=list(self.settings.get('rom_roots',[])); self.scanner=GameScanner(self.rom_roots); self.controller=ControllerManager(); self.games=[]; self.pad_last_move=0.0; self.pad_axis_state={}
         self.setWindowTitle("BIGOS — Gaming made simple"); self.resize(1240,780); self.setMinimumSize(980,650)
         self.player=QMediaPlayer(self); self.audio=QAudioOutput(self); self.player.setAudioOutput(self.audio)
-        self.audio.setVolume(int(self.settings.get("music_volume",22))/100)
+        self.audio.setVolume(int(self.settings.get("music_volume",30))/100)
         self.music_path=self.settings.get("music_path",""); self.music_on=bool(self.settings.get("music_enabled",True))
         self.player.mediaStatusChanged.connect(self.loop_music)
         self.network=QNetworkAccessManager(self)
@@ -122,7 +122,7 @@ class BigosWindow(QMainWindow):
         row=QHBoxLayout(); row.addWidget(QLabel("Motyw konsoli")); self.settings_theme=QComboBox(); self.settings_theme.addItems(THEMES); self.settings_theme.setCurrentText(self.theme); self.settings_theme.currentTextChanged.connect(self.theme_box.setCurrentText); row.addWidget(self.settings_theme); l.addLayout(row)
         l.addWidget(QLabel("MUZYKA MENU")); self.music_check=QCheckBox("Włącz oryginalną muzykę menu BIGOS"); self.music_check.setChecked(self.music_on); self.music_check.toggled.connect(self.toggle_music); l.addWidget(self.music_check)
         mr=QHBoxLayout(); self.music_label=QLabel(Path(self.music_path).name if self.music_path else "Oryginalna muzyka BIGOS"); self.music_label.setObjectName("muted"); mr.addWidget(self.music_label,1); mr.addWidget(self.button("WYBIERZ MUZYKĘ",self.choose_music)); mr.addWidget(self.button("DOMYŚLNA MUZYKA",self.default_music)); mr.addWidget(self.button("STOP",self.stop_music)); l.addLayout(mr)
-        vr=QHBoxLayout(); vr.addWidget(QLabel("Głośność")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(int(self.settings.get("music_volume",22))); self.volume.valueChanged.connect(self.set_volume); vr.addWidget(self.volume,1); self.volume_text=QLabel(str(self.volume.value())+"%"); vr.addWidget(self.volume_text); l.addLayout(vr)
+        vr=QHBoxLayout(); vr.addWidget(QLabel("Głośność")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(int(self.settings.get("music_volume",30))); self.volume.valueChanged.connect(self.set_volume); vr.addWidget(self.volume,1); self.volume_text=QLabel(str(self.volume.value())+"%"); vr.addWidget(self.volume_text); l.addLayout(vr)
         l.addWidget(QLabel("BIBLIOTEKA I KONTROLERY")); l.addWidget(self.button("SKANUJ STEAM + PCSX2 + PPSSPP + DOLPHIN",self.scan)); l.addWidget(self.button("WYKRYJ / ODŚWIEŻ KONTROLERY",self.scan_pads))
         rr=QHBoxLayout(); rr.addWidget(self.button("DODAJ FOLDER Z GRAMI",self.add_rom_folder)); rr.addWidget(self.button("USUŃ DODANE FOLDERY",self.clear_rom_folders)); l.addLayout(rr)
         self.rom_label=QLabel("Foldery ROM: "+(", ".join(self.rom_roots) if self.rom_roots else "automatyczne: Pulpit/roms, ~/roms i inne")); self.rom_label.setObjectName("muted"); self.rom_label.setWordWrap(True); l.addWidget(self.rom_label)
