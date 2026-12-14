@@ -74,7 +74,7 @@ class GameScanner:
     def _system_folder(path,root):
         try:parts=path.parent.relative_to(root).parts
         except ValueError:parts=path.parent.parts
-        return {p.casefold() for p in parts}
+        return {p.casefold() for p in (*parts,root.name)}
 
     def _classify_rom(self,path,config,root):
         suffix=path.suffix.casefold()
@@ -111,6 +111,7 @@ class GameScanner:
         roots=[h/p for p in self.DEFAULT_ROOTS]
         roots.extend(Path(p).expanduser() for p in self.extra_roots)
         unique={str(p.resolve()):p for p in roots if p.is_dir()}
+        emulator_commands={name:self._emu_cmd(config) for name,config in self.EMULATORS.items()}
         for root in unique.values():
             try:
                 for path in root.rglob("*"):
@@ -121,7 +122,7 @@ class GameScanner:
                         resolved=str(path.resolve())
                         key=emulator+":"+resolved
                         if key in found:continue
-                        command=self._emu_cmd(config)
+                        command=emulator_commands[emulator]
                         found[key]={"id":resolved,"name":path.stem,"source":emulator,
                             "launch_command":None,"install_path":resolved,
                             "emulator_command":command,"available":bool(command)}
