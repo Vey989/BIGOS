@@ -79,7 +79,7 @@ class GameScanner:
     def _classify_rom(self,path,config,root):
         suffix=path.suffix.casefold()
         tags=self._folder_tags(path,root)
-        if tags & config["folders"]: return True
+        if tags & config["folders"] or any(tag.startswith(folder+" ") for tag in tags for folder in config["folders"] if len(folder)>2): return True
         name=(path.stem+" "+path.parent.name).casefold().replace("_"," ").replace("-"," ")
         if config is self.EMULATORS["PCSX2"]:
             serial=bool(re.search(r'\b(scus|slus|sles|slps|scps|sles|pcsx2)[ _-]?\d{3,6}\b',name))
@@ -128,15 +128,25 @@ class GameScanner:
                         if path.is_symlink() or not path.is_file() or any(
                             part.startswith(".") for part in path.relative_to(root).parts): continue
                         suffix=path.suffix.casefold()
+                        classified=False
                         for emulator,config in self.EMULATORS.items():
                             if suffix not in config["ext"] or not self._classify_rom(path,config,root): continue
                             resolved=str(path.resolve())
                             key=emulator+":"+resolved
-                            if key in found: continue
-                            command=commands[emulator]
-                            found[key]={"id":resolved,"name":path.stem,"source":emulator,
+                            if key not in found:
+                                command=commands[emulator]
+                                found[key]={"id":resolved,"name":path.stem,"source":emulator,
+                                    "launch_command":None,"install_path":resolved,
+                                    "emulator_command":command,"available":bool(command)}
+                            classified=True
+                        # Do not silently hide ambiguous disc images. Show them separately
+                        # instead of guessing the console and launching with the wrong emulator.
+                        if not classified and suffix in {".iso",".chd",".cso"}:
+                            resolved=str(path.resolve())
+                            key="unassigned:"+resolved
+                            found.setdefault(key,{"id":resolved,"name":path.stem,"source":"Nieprzypisane",
                                 "launch_command":None,"install_path":resolved,
-                                "emulator_command":command,"available":bool(command)}
+                                "emulator_command":None,"available":False})
                     except (OSError,PermissionError): continue
             except (OSError,PermissionError): continue
         self.games=sorted(found.values(),key=lambda g:(g["source"].casefold(),g["name"].casefold()))
