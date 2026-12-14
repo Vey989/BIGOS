@@ -1,6 +1,6 @@
-import json, math, struct, sys, wave
+import json, math, struct, sys, wave, time
 from pathlib import Path
-from PySide6.QtCore import Qt, QUrl, QTimer
+from PySide6.QtCore import Qt, QUrl, QTimer, QPoint
 from PySide6.QtGui import QKeySequence, QShortcut, QPixmap, QPainter, QColor, QRadialGradient
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
@@ -67,7 +67,7 @@ class BigosWindow(QMainWindow):
     def __init__(self):
         super().__init__(); self.settings=load(); self.theme=self.settings.get("theme","PlayStation")
         if self.theme not in THEMES:self.theme="PlayStation"
-        self.scanner=GameScanner(); self.controller=ControllerManager(); self.games=[]
+        self.rom_roots=list(self.settings.get('rom_roots',[])); self.scanner=GameScanner(self.rom_roots); self.controller=ControllerManager(); self.games=[]; self.pad_last_move=0.0; self.pad_axis_state={}
         self.setWindowTitle("BIGOS — Gaming made simple"); self.resize(1240,780); self.setMinimumSize(980,650)
         self.player=QMediaPlayer(self); self.audio=QAudioOutput(self); self.player.setAudioOutput(self.audio)
         self.audio.setVolume(int(self.settings.get("music_volume",28))/100)
@@ -83,7 +83,7 @@ class BigosWindow(QMainWindow):
         for b in (self.home_btn,self.library_btn,self.settings_btn):self.nav.addWidget(b)
         self.pad_label=QLabel("Kontrolery: sprawdzanie"); self.pad_label.setObjectName("muted"); self.pad_label.setWordWrap(True); self.nav.addStretch(); self.nav.addWidget(self.pad_label); body.addLayout(self.nav)
         self.pages=QStackedWidget(); self.pages.addWidget(self.make_home()); self.pages.addWidget(self.make_library()); self.pages.addWidget(self.make_settings()); body.addWidget(self.pages,1); outer.addLayout(body,1)
-        self.footer=QLabel("BIGOS 0.4 • F11 pełny ekran • Esc start • Ctrl+R skan"); self.footer.setObjectName("muted"); outer.addWidget(self.footer)
+        self.footer=QLabel("BIGOS 0.5 • F11 pełny ekran • Esc start • Ctrl+R skan"); self.footer.setObjectName("muted"); outer.addWidget(self.footer)
         self.apply_theme(); self.scan_pads()
         QShortcut(QKeySequence("Escape"),self,activated=self.home); QShortcut(QKeySequence("F11"),self,activated=self.fullscreen); QShortcut(QKeySequence("Ctrl+R"),self,activated=self.scan)
         self.pad_timer=QTimer(self); self.pad_timer.timeout.connect(self.poll_controller); self.pad_timer.start(25)
@@ -115,6 +115,8 @@ class BigosWindow(QMainWindow):
         mr=QHBoxLayout(); self.music_label=QLabel(Path(self.music_path).name if self.music_path else "Oryginalna muzyka BIGOS"); self.music_label.setObjectName("muted"); mr.addWidget(self.music_label,1); mr.addWidget(self.button("WYBIERZ MUZYKĘ",self.choose_music)); mr.addWidget(self.button("DOMYŚLNA MUZYKA",self.default_music)); mr.addWidget(self.button("STOP",self.stop_music)); l.addLayout(mr)
         vr=QHBoxLayout(); vr.addWidget(QLabel("Głośność")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(int(self.settings.get("music_volume",28))); self.volume.valueChanged.connect(self.set_volume); vr.addWidget(self.volume,1); self.volume_text=QLabel(str(self.volume.value())+"%"); vr.addWidget(self.volume_text); l.addLayout(vr)
         l.addWidget(QLabel("BIBLIOTEKA I KONTROLERY")); l.addWidget(self.button("SKANUJ STEAM + PCSX2 + PPSSPP + DOLPHIN",self.scan)); l.addWidget(self.button("WYKRYJ / ODŚWIEŻ KONTROLERY",self.scan_pads))
+        rr=QHBoxLayout(); rr.addWidget(self.button("DODAJ FOLDER Z GRAMI",self.add_rom_folder)); rr.addWidget(self.button("USUŃ DODANE FOLDERY",self.clear_rom_folders)); l.addLayout(rr)
+        self.rom_label=QLabel("Foldery ROM: "+(", ".join(self.rom_roots) if self.rom_roots else "automatyczne: Pulpit/roms, ~/roms i inne")); self.rom_label.setObjectName("muted"); self.rom_label.setWordWrap(True); l.addWidget(self.rom_label)
         self.settings_status=QLabel("Ustawienia zapisują się automatycznie. Pad: D-pad/lewy drążek, przycisk 1 = wybierz, Start = start."); self.settings_status.setObjectName("muted"); l.addWidget(self.settings_status); l.addStretch(); return p
     def change_theme(self,name):
         if name not in THEMES:return
@@ -123,7 +125,7 @@ class BigosWindow(QMainWindow):
     def apply_theme(self):
         t=THEMES[self.theme]; self.setStyleSheet("QMainWindow,QWidget{background:transparent;color:"+t["text"]+";font-family:'DejaVu Sans';font-size:14px} QLabel#brand{color:"+t["accent"]+";font-size:30px;font-weight:900} QLabel#heading{font-size:25px;font-weight:850;padding:8px} QLabel#welcome{font-size:38px;font-weight:900} QLabel#muted{color:"+t["muted"]+"} QLabel#accent{color:"+t["accent"]+";font-weight:900} QFrame#hero{background:"+t["second"]+";border:1px solid "+t["accent"]+";border-radius:20px;padding:20px} QPushButton{background:"+t["panel"]+";color:"+t["text"]+";border:1px solid "+t["accent"]+";border-radius:12px;padding:14px;font-weight:800;text-align:left} QPushButton:hover,QPushButton:focus{background:"+t["accent"]+";color:"+t["bg"]+"} QComboBox,QListWidget{background:"+t["panel"]+";color:"+t["text"]+";border:1px solid "+t["accent"]+";border-radius:8px;padding:8px} QListWidget::item{padding:10px} QListWidget::item:selected{background:"+t["accent"]+";color:"+t["bg"]+"} QLabel#cover{background:"+t["panel"]+";border:1px solid "+t["accent"]+";border-radius:12px;padding:8px} QSlider::groove:horizontal{height:7px;background:"+t["second"]+"} QSlider::handle:horizontal{background:"+t["accent"]+";width:18px;margin:-6px 0;border-radius:9px}")
         labels={"PlayStation":("◉ BIGOS","⌂  HOME","▦  GAMES","⚙  SETTINGS","PLAY • EXPLORE • DISCOVER"),"Xbox":("▣ BIGOS","◉  HOME","▣  MY GAMES","⚙  SETTINGS","XBOX-INSPIRED HUB"),"Switch":("● BIGOS","HOME","GAMES","OPTIONS","READY TO PLAY?"),"Cyberpunk":("🍲 BIGOS","⌂  START","▦  LIBRARY","⚙  CONFIG","NEON GAME HUB")}
-        v=labels[self.theme]; self.brand.setText(v[0]); self.home_btn.setText(v[1]); self.library_btn.setText(v[2]); self.settings_btn.setText(v[3]); self.footer.setText(v[4]+"   |   BIGOS 0.4")
+        v=labels[self.theme]; self.brand.setText(v[0]); self.home_btn.setText(v[1]); self.library_btn.setText(v[2]); self.settings_btn.setText(v[3]); self.footer.setText(v[4]+"   |   BIGOS 0.5")
     def scan(self):
         self.game_list.clear(); self.games=self.scanner.scan(); counts={}
         for g in self.games:
@@ -132,6 +134,7 @@ class BigosWindow(QMainWindow):
         summary="  |  ".join(k+": "+str(v) for k,v in sorted(counts.items()))
         msg=("Znaleziono "+str(len(self.games))+" pozycji. "+summary) if self.games else "Nie znaleziono gier. Uporządkuj ROM-y w folderach PS2, PSP, GameCube lub Wii."
         self.game_status.setText(msg); self.home_status.setText(msg); self.settings_status.setText(msg)
+        if hasattr(self,"rom_label"): self.rom_label.setText("Foldery ROM: "+(", ".join(self.rom_roots) if self.rom_roots else "automatyczne: Pulpit/roms, ~/roms i inne"))
         if self.game_list.count(): self.game_list.setCurrentRow(0)
     def show_cover(self,current,previous=None):
         self.cover.setPixmap(QPixmap()); self.cover.setText("BRAK OKŁADKI\n\nOkładki Steam pobierają się automatycznie, jeśli są dostępne.")
@@ -155,6 +158,51 @@ class BigosWindow(QMainWindow):
         found=self.controller.scan(); names=self.controller.get_names()
         if names:self.pad_label.setText("PAD: "+", ".join(names))
         else:self.pad_label.setText("Kontrolery: nie wykryto"+(" ("+self.controller.last_error+")" if self.controller.last_error else ""))
+    def _pad_focusables(self):
+        page=self.pages.currentIndex()
+        if page==0: widgets=self.pages.widget(0).findChildren(QPushButton)
+        elif page==1: widgets=[self.game_list]+self.pages.widget(1).findChildren(QPushButton)
+        else:
+            panel=self.pages.widget(2)
+            widgets=panel.findChildren(QPushButton)+panel.findChildren(QComboBox)+panel.findChildren(QCheckBox)+panel.findChildren(QSlider)
+        return [w for w in widgets if w.isVisible() and w.isEnabled() and w.focusPolicy()!=Qt.FocusPolicy.NoFocus]
+
+    def _pad_move(self,direction):
+        now=time.monotonic()
+        if now-self.pad_last_move<0.17:return
+        self.pad_last_move=now
+        current=self.focusWidget()
+        if self.pages.currentIndex()==1 and current is self.game_list and direction in ("up","down"):
+            delta=-1 if direction=="up" else 1
+            self.game_list.setCurrentRow(max(0,min(self.game_list.count()-1,self.game_list.currentRow()+delta)))
+            return
+        if isinstance(current,QSlider) and direction in ("left","right"):
+            current.setValue(current.value()+(current.singleStep() or 1)*(-1 if direction=="left" else 1)); return
+        if isinstance(current,QComboBox) and direction in ("left","right"):
+            current.setCurrentIndex(max(0,min(current.count()-1,current.currentIndex()+(-1 if direction=="left" else 1)))); return
+        widgets=self._pad_focusables()
+        if not widgets:return
+        if current not in widgets:
+            widgets[0].setFocus(); return
+        origin=current.mapTo(self.centralWidget(),QPoint(0,0))
+        cx=origin.x()+current.width()/2; cy=origin.y()+current.height()/2
+        candidates=[]
+        for w in widgets:
+            if w is current:continue
+            pos=w.mapTo(self.centralWidget(),QPoint(0,0)); dx=pos.x()+w.width()/2-cx; dy=pos.y()+w.height()/2-cy
+            primary=dy if direction in ("up","down") else dx
+            if (direction in ("down","right") and primary<=4) or (direction in ("up","left") and primary>=-4):continue
+            cross=abs(dx) if direction in ("up","down") else abs(dy)
+            candidates.append((abs(primary)+cross*1.7,w))
+        if candidates:min(candidates,key=lambda x:x[0])[1].setFocus()
+
+    def _pad_activate(self):
+        widget=self.focusWidget()
+        if isinstance(widget,QListWidget):
+            if widget.currentItem():self.launch()
+        elif isinstance(widget,(QPushButton,QCheckBox)):widget.click()
+        elif isinstance(widget,QComboBox):widget.showPopup()
+
     def poll_controller(self):
         pg=self.controller.pygame
         if not pg:return
@@ -162,22 +210,35 @@ class BigosWindow(QMainWindow):
             for event in pg.event.get():
                 if event.type==pg.JOYHATMOTION:
                     x,y=event.value
-                    if x<0:self.focusPreviousChild()
-                    elif x>0:self.focusNextChild()
-                    elif y>0:self.focusPreviousChild()
-                    elif y<0:self.focusNextChild()
-                elif event.type==pg.JOYAXISMOTION and abs(event.value)>0.72:
-                    if event.axis in (0,1):
-                        if event.axis==0:self.focusNextChild() if event.value>0 else self.focusPreviousChild()
-                        else:self.focusPreviousChild() if event.value<0 else self.focusNextChild()
+                    if x<0:self._pad_move("left")
+                    elif x>0:self._pad_move("right")
+                    if y>0:self._pad_move("up")
+                    elif y<0:self._pad_move("down")
+                elif event.type==pg.JOYAXISMOTION and event.axis in (0,1):
+                    sign=-1 if event.value < -0.62 else (1 if event.value > 0.62 else 0)
+                    previous=self.pad_axis_state.get(event.axis,0)
+                    if sign and sign!=previous:
+                        self._pad_move(("left" if sign<0 else "right") if event.axis==0 else ("up" if sign<0 else "down"))
+                    self.pad_axis_state[event.axis]=sign
                 elif event.type==pg.JOYBUTTONDOWN:
-                    if event.button in (0,1):
-                        widget=self.focusWidget()
-                        if isinstance(widget,QPushButton):widget.click()
-                        elif widget is self.game_list and self.game_list.currentItem():self.launch()
+                    if event.button==0:self._pad_activate()
+                    elif event.button==1:self.home()
                     elif event.button in (6,7):self.home()
-        except Exception as exc:
-            self.pad_label.setText("Problem z padem: "+str(exc))
+        except Exception as exc:self.pad_label.setText("Problem z padem: "+str(exc))
+    def add_rom_folder(self):
+        path=QFileDialog.getExistingDirectory(self,"Wybierz folder z grami / ROM-ami",str(Path.home()))
+        if path and path not in self.rom_roots:
+            self.rom_roots.append(path); self.settings["rom_roots"]=self.rom_roots; save(self.settings)
+            self.scanner.extra_roots=self.rom_roots
+            self.rom_label.setText("Foldery ROM: "+", ".join(self.rom_roots))
+            self.scan()
+
+    def clear_rom_folders(self):
+        self.rom_roots=[]; self.settings.pop("rom_roots",None); save(self.settings)
+        self.scanner.extra_roots=[]
+        self.rom_label.setText("Foldery ROM: automatyczne: Pulpit/roms, ~/roms i inne")
+        self.scan()
+
     def choose_music(self):
         path,_=QFileDialog.getOpenFileName(self,"Wybierz muzykę",str(Path.home()),"Audio (*.mp3 *.ogg *.wav *.flac *.m4a)")
         if path:
@@ -199,9 +260,9 @@ class BigosWindow(QMainWindow):
         if status==QMediaPlayer.MediaStatus.EndOfMedia and self.music_on:self.player.setPosition(0); self.player.play()
     def set_volume(self,value):
         self.audio.setVolume(value/100); self.volume_text.setText(str(value)+"%"); self.settings["music_volume"]=value; save(self.settings)
-    def home(self):self.pages.setCurrentIndex(0)
-    def library(self):self.pages.setCurrentIndex(1)
-    def settings_page(self):self.pages.setCurrentIndex(2)
+    def home(self):self.pages.setCurrentIndex(0); self.home_btn.setFocus()
+    def library(self):self.pages.setCurrentIndex(1); self.game_list.setFocus()
+    def settings_page(self):self.pages.setCurrentIndex(2); self.settings_theme.setFocus()
     def fullscreen(self):self.showNormal() if self.isFullScreen() else self.showFullScreen()
 
 def main():
