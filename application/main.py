@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QApplication,QCheckBox,QFileDialog,QFrame,QGridLa
 from core.controller import ControllerManager
 from core.game_scanner import GameScanner
 from core.launcher import GameLauncher
+from core.updater import UpdateWorker
 
 CONFIG=Path.home()/".config/bigos/settings.json"
 DATA=Path.home()/".local/share/bigos"
@@ -105,7 +106,7 @@ class BigosWindow(QMainWindow):
         for b in (self.home_btn,self.library_btn,self.settings_btn):self.nav.addWidget(b)
         self.pad_label=QLabel("Kontrolery: sprawdzanie"); self.pad_label.setObjectName("muted"); self.pad_label.setWordWrap(True); self.nav.addStretch(); self.nav.addWidget(self.pad_label); body.addLayout(self.nav)
         self.pages=QStackedWidget(); self.pages.addWidget(self.make_home()); self.pages.addWidget(self.make_library()); self.pages.addWidget(self.make_settings()); body.addWidget(self.pages,1); outer.addLayout(body,1)
-        self.footer=QLabel("BIGOS 0.6 • F11 pełny ekran • Esc start • Ctrl+R skan"); self.footer.setObjectName("muted"); outer.addWidget(self.footer)
+        self.footer=QLabel("BIGOS 0.7 • F11 pełny ekran • Esc start • Ctrl+R skan"); self.footer.setObjectName("muted"); outer.addWidget(self.footer)
         self.apply_theme(); self.scan_pads()
         QShortcut(QKeySequence("Escape"),self,activated=self.home); QShortcut(QKeySequence("F11"),self,activated=self.fullscreen); QShortcut(QKeySequence("Ctrl+R"),self,activated=self.scan)
         self.pad_timer=QTimer(self); self.pad_timer.timeout.connect(self.poll_controller); self.pad_timer.start(25)
@@ -136,7 +137,8 @@ class BigosWindow(QMainWindow):
         l.addWidget(QLabel("MUZYKA MENU")); self.music_check=QCheckBox("Włącz oryginalną muzykę menu BIGOS"); self.music_check.setChecked(self.music_on); self.music_check.toggled.connect(self.toggle_music); l.addWidget(self.music_check)
         mr=QHBoxLayout(); self.music_label=QLabel(Path(self.music_path).name if self.music_path else "Oryginalna muzyka BIGOS"); self.music_label.setObjectName("muted"); mr.addWidget(self.music_label,1); mr.addWidget(self.button("WYBIERZ MUZYKĘ",self.choose_music)); mr.addWidget(self.button("DOMYŚLNA MUZYKA",self.default_music)); mr.addWidget(self.button("STOP",self.stop_music)); l.addLayout(mr)
         vr=QHBoxLayout(); vr.addWidget(QLabel("Głośność")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(int(self.settings.get("music_volume",30))); self.volume.valueChanged.connect(self.set_volume); vr.addWidget(self.volume,1); self.volume_text=QLabel(str(self.volume.value())+"%"); vr.addWidget(self.volume_text); l.addLayout(vr)
-        l.addWidget(QLabel("BIBLIOTEKA I KONTROLERY")); l.addWidget(self.button("SKANUJ STEAM + PCSX2 + PPSSPP + DOLPHIN",self.scan)); l.addWidget(self.button("WYKRYJ / ODŚWIEŻ KONTROLERY",self.scan_pads))
+        l.addWidget(QLabel("BIBLIOTEKA I KONTROLERY")); l.addWidget(self.button("SKANUJ STEAM + PCSX2 + PPSSPP + DOLPHIN + XEMU",self.scan)); l.addWidget(self.button("WYKRYJ / ODŚWIEŻ KONTROLERY",self.scan_pads))
+        l.addWidget(QLabel("AKTUALIZACJE")); l.addWidget(self.button("SPRAWDŹ I ZAINSTALUJ AKTUALIZACJĘ",self.check_updates)); self.update_status=QLabel("Aktualizacje pobierane są z GitHuba. Twoje ustawienia i biblioteka gier pozostają na miejscu."); self.update_status.setObjectName("muted"); self.update_status.setWordWrap(True); l.addWidget(self.update_status)
         rr=QHBoxLayout(); rr.addWidget(self.button("DODAJ FOLDER Z GRAMI",self.add_rom_folder)); rr.addWidget(self.button("USUŃ DODANE FOLDERY",self.clear_rom_folders)); l.addLayout(rr)
         self.rom_label=QLabel("Foldery ROM: "+(", ".join(self.rom_roots) if self.rom_roots else "automatyczne: Pulpit/roms, ~/roms i inne")); self.rom_label.setObjectName("muted"); self.rom_label.setWordWrap(True); l.addWidget(self.rom_label)
         self.settings_status=QLabel("Ustawienia zapisują się automatycznie. Pad: D-pad/lewy drążek, przycisk 1 = wybierz, Start = start."); self.settings_status.setObjectName("muted"); l.addWidget(self.settings_status); l.addStretch(); return p
@@ -148,6 +150,25 @@ class BigosWindow(QMainWindow):
         t=THEMES[self.theme]; self.setStyleSheet("QMainWindow,QWidget{background:transparent;color:"+t["text"]+";font-family:'DejaVu Sans';font-size:14px} QLabel#brand{color:"+t["accent"]+";font-size:30px;font-weight:900} QLabel#heading{font-size:25px;font-weight:850;padding:8px} QLabel#welcome{font-size:38px;font-weight:900} QLabel#muted{color:"+t["muted"]+"} QLabel#accent{color:"+t["accent"]+";font-weight:900} QFrame#hero{background:"+t["second"]+";border:1px solid "+t["accent"]+";border-radius:20px;padding:20px} QPushButton{background:"+t["panel"]+";color:"+t["text"]+";border:1px solid "+t["accent"]+";border-radius:12px;padding:14px;font-weight:800;text-align:left} QPushButton:hover,QPushButton:focus{background:"+t["accent"]+";color:"+t["bg"]+"} QComboBox,QListWidget{background:"+t["panel"]+";color:"+t["text"]+";border:1px solid "+t["accent"]+";border-radius:8px;padding:8px} QListWidget::item{padding:10px} QListWidget::item:selected{background:"+t["accent"]+";color:"+t["bg"]+"} QLabel#cover{background:"+t["panel"]+";border:1px solid "+t["accent"]+";border-radius:12px;padding:8px} QSlider::groove:horizontal{height:7px;background:"+t["second"]+"} QSlider::handle:horizontal{background:"+t["accent"]+";width:18px;margin:-6px 0;border-radius:9px}")
         labels={"PlayStation":("◉ BIGOS","⌂  HOME","▦  GAMES","⚙  SETTINGS","PLAY • EXPLORE • DISCOVER"),"Xbox":("▣ BIGOS","◉  HOME","▣  MY GAMES","⚙  SETTINGS","XBOX-INSPIRED HUB"),"Switch":("● BIGOS","HOME","GAMES","OPTIONS","READY TO PLAY?"),"Cyberpunk":("🍲 BIGOS","⌂  START","▦  LIBRARY","⚙  CONFIG","NEON GAME HUB")}
         v=labels[self.theme]; self.brand.setText(v[0]); self.home_btn.setText(v[1]); self.library_btn.setText(v[2]); self.settings_btn.setText(v[3]); self.footer.setText(v[4]+"   |   BIGOS 0.6")
+    def check_updates(self):
+        if hasattr(self,"update_worker") and self.update_worker.isRunning():
+            self.update_status.setText("Sprawdzanie aktualizacji już trwa.")
+            return
+        self.update_status.setText("Łączę się z GitHubem i sprawdzam nową wersję…")
+        self.update_worker=UpdateWorker(self.settings.get("update_commit",""))
+        self.update_worker.completed.connect(self.update_completed)
+        self.update_worker.failed.connect(lambda error:self.update_status.setText("Nie udało się zaktualizować BIGOS-a: "+error))
+        self.update_worker.start()
+
+    def update_completed(self,sha,changed):
+        self.settings["update_commit"]=sha
+        save(self.settings)
+        if changed:
+            self.update_status.setText("Aktualizacja pobrana. Uruchom ponownie BIGOS, aby używać nowej wersji.")
+            QMessageBox.information(self,"BIGOS — aktualizacja","Aktualizacja została pobrana. Zamknij i uruchom BIGOS ponownie.")
+        else:
+            self.update_status.setText("Masz już najnowszą wersję BIGOS-a.")
+
     def scan(self):
         self.game_list.clear(); self.games=self.scanner.scan(); counts={}
         for g in self.games:
