@@ -1,4 +1,4 @@
-import json, math, struct, sys, wave, time
+import json, math, struct, sys, wave, time, os
 from pathlib import Path
 from PySide6.QtCore import Qt, QUrl, QTimer, QPoint
 from PySide6.QtGui import QKeySequence, QShortcut, QPixmap, QPainter, QColor, QRadialGradient
@@ -26,7 +26,7 @@ def save(x):
 
 def make_ambient():
     """Generate an original, soft console-style synth bed; never copies a commercial startup."""
-    DATA.mkdir(parents=True,exist_ok=True); path=DATA/"bigos-ambient-06.wav"
+    DATA.mkdir(parents=True,exist_ok=True); path=DATA/"bigos-ambient-07.wav"
     if path.exists(): return path
     rate, seconds = 24000, 18
     chords=[(146.83,220.00,293.66,369.99),(130.81,196.00,261.63,329.63),
@@ -47,9 +47,9 @@ def make_ambient():
                 right+=math.sin(phase+n*0.19+0.35)*env/(n+1)
             shimmer_freq=(587.33,659.25,739.99,587.33)[section]
             shimmer=math.sin(2*math.pi*shimmer_freq*t)*max(0.0,math.sin(math.pi*local/4.5))**2*0.10
-            left=(left*0.16+shimmer)*fade
-            right=(right*0.16+shimmer*0.85)*fade
-            frames.append(struct.pack("<hh",int(max(-1,min(1,left))*9000),int(max(-1,min(1,right))*9000)))
+            left=(left*0.27+shimmer)*fade
+            right=(right*0.27+shimmer*0.85)*fade
+            frames.append(struct.pack("<hh",int(max(-1,min(1,left))*16000),int(max(-1,min(1,right))*16000)))
         out.writeframes(b"".join(frames))
     return path
 
@@ -76,20 +76,26 @@ class AnimatedBackdrop(QWidget):
 class BigosWindow(QMainWindow):
     def __init__(self):
         super().__init__(); self.settings=load()
-        if self.settings.get("music_profile")!="0.6":
+        if self.settings.get("music_profile")!="0.7":
             self.settings.pop("music_path",None)
-            self.settings["music_profile"]="0.6"
+            self.settings["music_profile"]="0.7"
             save(self.settings)
         self.theme=self.settings.get("theme","PlayStation")
         if self.theme not in THEMES:self.theme="PlayStation"
         self.rom_roots=list(self.settings.get('rom_roots',[])); self.scanner=GameScanner(self.rom_roots); self.controller=ControllerManager(); self.games=[]; self.pad_last_move=0.0; self.pad_axis_state={}
         self.setWindowTitle("BIGOS — Gaming made simple"); self.resize(1240,780); self.setMinimumSize(980,650)
         self.player=QMediaPlayer(self); self.audio=QAudioOutput(self); self.player.setAudioOutput(self.audio)
-        self.audio.setVolume(int(self.settings.get("music_volume",30))/100)
+        self.audio.setVolume(int(self.settings.get("music_volume",55))/100)
         self.mixer=None
         try:
+            os.environ.setdefault("SDL_AUDIODRIVER","pulseaudio")
             import pygame
-            if not pygame.mixer.get_init(): pygame.mixer.init(frequency=24000,size=-16,channels=2,buffer=512)
+            if not pygame.mixer.get_init():
+                try:
+                    pygame.mixer.init(frequency=24000,size=-16,channels=2,buffer=512)
+                except Exception:
+                    os.environ.pop("SDL_AUDIODRIVER",None)
+                    pygame.mixer.init(frequency=24000,size=-16,channels=2,buffer=512)
             self.mixer=pygame.mixer
         except Exception as exc:
             self.music_backend_error=str(exc)
