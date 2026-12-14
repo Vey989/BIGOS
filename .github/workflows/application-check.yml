@@ -1,4 +1,4 @@
-name: BIGOS application checks
+name: BIGOS 0.5 application checks
 on:
   push:
     branches: [main]
