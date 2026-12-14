@@ -1,0 +1,40 @@
+name: BIGOS application checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "application/**"
+      - ".github/workflows/application-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax
+        run: python -m compileall -q application
+
+      - name: Build source ZIP
+        run: |
+          cd application
+          zip -r ../BIGOS-0.2-source.zip . -x ".venv/*" "__pycache__/*" "*.pyc"
+
+      - name: Upload BIGOS source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIGOS-0.2-source
+          path: BIGOS-0.2-source.zip
+          if-no-files-found: error
+          retention-days: 30
